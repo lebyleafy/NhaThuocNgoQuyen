@@ -1,17 +1,27 @@
+// App.tsx
 import { useState, useEffect } from "react";
 import type { Product, CartItem } from "./types";
 import { ProductCard } from "./components/ProductCard";
 import { Cart } from "./components/Cart";
 import { PrescriptionUpload } from "./components/PrescriptionUpload";
 import { AdminPanel } from "./components/AdminPanel";
+import { LoginModal } from "./components/LoginModal"; // Import the modal
 
 export default function App() {
   const [products, setProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  
+  // FIXED: Separated the Admin view from the Login Modal state
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isLoginOpen, setIsLoginOpen] = useState(false); 
   const [isLoading, setIsLoading] = useState(true);
+
+  // Check if user was already logged in
+  useEffect(() => {
+    fetchProducts(); 
+  }, []);
 
   const fetchProducts = async () => {
     const res = await fetch('/api/products');
@@ -20,7 +30,16 @@ export default function App() {
     setIsLoading(false);
   };
 
-  useEffect(() => { fetchProducts(); }, []);
+  const handleLogout = () => {
+    localStorage.removeItem('admin_token');
+    setIsAdmin(false);
+  };
+
+  const handleLoginSuccess = (token: string) => {
+    localStorage.setItem('admin_token', token);
+    setIsAdmin(true); // Only now do we show the Admin Panel
+    setIsLoginOpen(false); // Close the modal
+  };
 
   const addToCart = (product: Product) => {
     setCart(prev => {
@@ -53,12 +72,23 @@ export default function App() {
           <button onClick={() => setIsCartOpen(true)} className="p-2 relative">
             🛒 <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] rounded-full h-4 w-4 flex items-center justify-center">{cart.length}</span>
           </button>
-          <button 
-            onClick={() => setIsAdmin(!isAdmin)} 
-            className={`${isAdmin ? 'bg-slate-800' : 'bg-blue-600'} text-white px-6 py-2 rounded-full font-bold text-sm`}
-          >
-            {isAdmin ? "Exit Admin" : "Login"}
-          </button>
+          
+          {/* FIXED: Button now opens Modal instead of toggling AdminPanel directly */}
+          {isAdmin ? (
+            <button 
+              onClick={handleLogout} 
+              className="bg-slate-800 text-white px-6 py-2 rounded-full font-bold text-sm"
+            >
+              Exit Admin
+            </button>
+          ) : (
+            <button 
+              onClick={() => setIsLoginOpen(true)} 
+              className="bg-blue-600 text-white px-6 py-2 rounded-full font-bold text-sm"
+            >
+              Login
+            </button>
+          )}
         </div>
       </nav>
 
@@ -91,6 +121,13 @@ export default function App() {
       </main>
 
       <Cart isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} items={cart} />
+      
+      {/* New Login Modal Component */}
+      <LoginModal 
+        isOpen={isLoginOpen} 
+        onClose={() => setIsLoginOpen(false)} 
+        onLoginSuccess={handleLoginSuccess} 
+      />
     </div>
   );
 }
