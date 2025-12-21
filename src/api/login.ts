@@ -24,7 +24,7 @@ export default async function handler(req: any, res: any) {
     const sql = neon(databaseUrl);
 
     // 3. Find user
-    const users = await sql`SELECT * FROM users WHERE username = ${username}`;
+    const users = await sql`SELECT * FROM admin_page WHERE username = ${username}`;
     const user = users[0];
 
     if (!user) {
